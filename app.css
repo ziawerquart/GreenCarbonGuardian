@@ -1,0 +1,77 @@
+:root {
+  --green-900: #1b5e20;
+  --green-700: #2e7d32;
+  --green-500: #4caf50;
+  --green-100: #e8f5e9;
+  --bg: #f5f7f8;
+  --text: #1f2937;
+  --muted: #6b7280;
+  --danger: #d32f2f;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', 'Segoe UI', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+main { max-width: 900px; margin: 0 auto; padding: 16px 16px 88px; }
+.card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 14px;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+}
+h1 { font-size: 22px; margin: 0 0 8px; color: var(--green-900); }
+h2 { font-size: 18px; margin: 0 0 10px; color: var(--green-700); }
+label { display: block; font-weight: 600; margin: 10px 0 6px; }
+input, select, textarea, button {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid #d1d5db;
+  padding: 10px 12px;
+  font-size: 15px;
+}
+button {
+  min-height: 44px;
+  border: none;
+  background: var(--green-700);
+  color: #fff;
+  font-weight: 700;
+}
+button.secondary { background: #607d8b; }
+button.danger { background: var(--danger); }
+button:disabled { opacity: .6; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.result {
+  background: var(--green-100);
+  border: 1px dashed var(--green-500);
+  border-radius: 12px;
+  padding: 12px;
+  line-height: 1.8;
+}
+.bottom-nav {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  background: #fff;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  border-top: 1px solid #e5e7eb;
+}
+.bottom-nav a {
+  text-align: center;
+  text-decoration: none;
+  color: #4b5563;
+  padding: 10px 2px;
+  font-size: 12px;
+}
+.bottom-nav a.active { color: var(--green-700); font-weight: 700; }
+.tag { display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; background:#ecfeff; color:#0e7490; }
+.list { margin:0; padding:0; list-style:none; }
+.list li { padding:10px 0; border-bottom:1px solid #eee; }
+.small { color: var(--muted); font-size: 13px; }
+.canvas-wrap { width:100%; overflow:auto; }
+@media (max-width: 720px) {
+  .grid-2 { grid-template-columns: 1fr; }
+}

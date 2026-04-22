@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>绿碳卫士-一树一码</title>
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+<main>
+  <div class="card">
+    <h1>一树一码</h1>
+    <p class="small">通过 URL 参数 <code>?id=tree-xxx</code> 区分不同树木。</p>
+    <div class="grid-2">
+      <input id="treeId" placeholder="如 tree-国槐" />
+      <button id="gen">生成二维码</button>
+    </div>
+    <div id="qrcode" style="margin-top:12px;"></div>
+  </div>
+
+  <div class="card">
+    <h2>历史趋势</h2>
+    <div id="chart" style="height:260px;"></div>
+  </div>
+
+  <div class="card">
+    <h2>评论区</h2>
+    <textarea id="comment" rows="3" placeholder="写下你对这棵树的观察..."></textarea>
+    <button id="post" style="margin-top:8px;">发表评论</button>
+    <ul id="commentList" class="list"></ul>
+  </div>
+</main>
+<nav class="bottom-nav"></nav>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="app.js"></script>
+<script>
+renderNav('tree.html');
+const params = new URLSearchParams(location.search);
+let treeId = params.get('id') || 'tree-国槐';
+const input = document.getElementById('treeId');
+input.value = treeId;
+
+function drawChart() {
+  const list = readJSON(STORAGE_KEYS.treeHistory + treeId, []);
+  const chart = echarts.init(document.getElementById('chart'));
+  chart.setOption({
+    tooltip: { trigger: 'axis' },
+    legend: { data: ['碳汇(kg)','健康分'] },
+    xAxis: { type: 'category', data: list.map(i=>i.date).reverse() },
+    yAxis: [{ type:'value' }, { type:'value', min:0, max:100 }],
+    series: [
+      { name:'碳汇(kg)', type:'line', data:list.map(i=>i.carbon).reverse(), smooth:true },
+      { name:'健康分', type:'line', yAxisIndex:1, data:list.map(i=>i.healthScore ?? null).reverse(), smooth:true }
+    ]
+  });
+}
+function renderComments() {
+  const comments = readJSON(STORAGE_KEYS.treeComments + treeId, []);
+  const ul = document.getElementById('commentList');
+  ul.innerHTML = comments.map(c => `<li><strong>${c.username}</strong>：${c.content}<div class="small">${c.date}</div></li>`).join('') || '<li class="small">暂无评论</li>';
+}
+function renderQR() {
+  const target = document.getElementById('qrcode');
+  target.innerHTML = '';
+  new QRCode(target, { text: `${location.origin}${location.pathname}?id=${encodeURIComponent(treeId)}`, width: 128, height: 128 });
+}
+
+document.getElementById('gen').onclick = () => {
+  treeId = input.value.trim() || 'tree-国槐';
+  history.replaceState(null, '', `?id=${encodeURIComponent(treeId)}`);
+  renderQR(); drawChart(); renderComments();
+};
+document.getElementById('post').onclick = () => {
+  const content = document.getElementById('comment').value.trim();
+  if (!content) return alert('请输入评论内容。');
+  const comments = readJSON(STORAGE_KEYS.treeComments + treeId, []);
+  comments.unshift({ username: '游客', content, date: nowText() });
+  writeJSON(STORAGE_KEYS.treeComments + treeId, comments);
+  document.getElementById('comment').value = '';
+  addPoints('comment');
+  renderComments();
+};
+renderQR(); drawChart(); renderComments();
+</script>
+</body>
+</html>
