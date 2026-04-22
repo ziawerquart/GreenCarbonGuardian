@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>绿碳卫士-碳积分</title>
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+<main>
+  <div class="card">
+    <h1>碳积分中心</h1>
+    <div id="total" class="result"></div>
+    <div class="grid-2" style="margin-top:10px;">
+      <input id="nickname" placeholder="证书昵称（默认：绿碳守护者）" />
+      <button id="cert">100积分兑换证书</button>
+    </div>
+    <canvas id="certCanvas" width="900" height="600" style="width:100%;margin-top:10px;border:1px solid #eee;border-radius:12px;"></canvas>
+    <button class="secondary" id="download" style="margin-top:8px;">下载证书</button>
+  </div>
+  <div class="card">
+    <h2>积分历史</h2>
+    <ul id="history" class="list"></ul>
+  </div>
+</main>
+<nav class="bottom-nav"></nav>
+<script src="app.js"></script>
+<script>
+renderNav('points.html');
+const cvs = document.getElementById('certCanvas');
+const ctx = cvs.getContext('2d');
+function drawCertificate(name, carbon) {
+  ctx.fillStyle = '#f0fff4';
+  ctx.fillRect(0, 0, cvs.width, cvs.height);
+  ctx.strokeStyle = '#2e7d32';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(18, 18, cvs.width-36, cvs.height-36);
+  ctx.fillStyle = '#1b5e20';
+  ctx.font = 'bold 54px sans-serif';
+  ctx.fillText('绿碳卫士 · 碳汇证书', 220, 130);
+  ctx.font = '32px sans-serif';
+  ctx.fillText(`授予：${name}`, 120, 250);
+  ctx.fillText(`累计碳汇：${carbon.toFixed(2)} kg CO₂`, 120, 320);
+  ctx.fillText(`日期：${new Date().toLocaleDateString('zh-CN')}`, 120, 390);
+  ctx.font = '24px sans-serif';
+  ctx.fillText('感谢你为城市绿色未来做出的贡献！', 120, 470);
+}
+function render() {
+  const p = readJSON(STORAGE_KEYS.points, { total:0, history:[] });
+  const records = readJSON(STORAGE_KEYS.garden, []);
+  const carbon = records.reduce((s, i) => s + (i.carbon||0), 0);
+  document.getElementById('total').innerHTML = `当前总积分：<strong>${p.total}</strong> 分<br><span class="small">规则：测量+10，上传照片+5，评论+3，分享证书+5</span>`;
+  document.getElementById('history').innerHTML = p.history.map(i => `<li>${i.action} +${i.points}<div class="small">${i.date}</div></li>`).join('') || '<li class="small">暂无积分记录。</li>';
+  drawCertificate('绿碳守护者', carbon);
+}
+
+document.getElementById('cert').onclick = () => {
+  const p = readJSON(STORAGE_KEYS.points, { total:0, history:[] });
+  if (p.total < 100) return alert('积分不足100，暂不能兑换证书。');
+  const records = readJSON(STORAGE_KEYS.garden, []);
+  const carbon = records.reduce((s, i) => s + (i.carbon||0), 0);
+  const name = document.getElementById('nickname').value.trim() || '绿碳守护者';
+  p.total -= 100;
+  p.history.unshift({ action: '兑换碳汇证书', points: -100, date: nowText() });
+  writeJSON(STORAGE_KEYS.points, p);
+  drawCertificate(name, carbon);
+  addPoints('share');
+  render();
+};
+
+document.getElementById('download').onclick = () => {
+  const a = document.createElement('a');
+  a.href = cvs.toDataURL('image/png');
+  a.download = '绿碳证书.png';
+  a.click();
+};
+render();
+</script>
+</body>
+</html>

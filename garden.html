@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>绿碳卫士-游园报告</title>
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+<main>
+  <div class="card">
+    <h1>我的游园</h1>
+    <div id="summary" class="result"></div>
+    <div class="grid-2" style="margin-top:10px;">
+      <button id="export">导出报告(JSON)</button>
+      <button class="danger" id="clear">清空所有记录</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>记录列表</h2>
+    <ul id="list" class="list"></ul>
+  </div>
+</main>
+<nav class="bottom-nav"></nav>
+<script src="app.js"></script>
+<script>
+renderNav('garden.html');
+function render() {
+  const records = readJSON(STORAGE_KEYS.garden, []);
+  const total = records.reduce((s, i) => s + (i.carbon || 0), 0);
+  document.getElementById('summary').innerHTML = `已记录树木：<strong>${records.length}</strong> 棵<br>
+    总碳汇量：<strong>${total.toFixed(2)} kg CO₂</strong><br>
+    ≈ 手机充电 ${co2ToPhoneCharge(total).toLocaleString()} 次<br>
+    ≈ 汽车行驶 ${co2ToCarKm(total).toLocaleString()} 公里`;
+  document.getElementById('list').innerHTML = records.map(r => `<li>${r.treeName}｜胸径 ${r.diameter}cm｜碳汇 ${r.carbon}kg<div class="small">${r.date}</div></li>`).join('') || '<li class="small">暂无记录，请去计算页添加。</li>';
+}
+
+document.getElementById('clear').onclick = () => {
+  if (!confirm('确认清空所有游园记录吗？')) return;
+  writeJSON(STORAGE_KEYS.garden, []);
+  render();
+};
+
+document.getElementById('export').onclick = () => {
+  const records = readJSON(STORAGE_KEYS.garden, []);
+  const blob = new Blob([JSON.stringify(records, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `游园报告-${Date.now()}.json`;
+  a.click();
+};
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>绿碳卫士-健康评测</title>
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+<main>
+  <div class="card">
+    <h1>光谱健康评测</h1>
+    <p class="small">上传照片后基于RGB估算 NDVI / PRI / MSI，并生成健康评分与建议。</p>
+  </div>
+  <div class="card">
+    <input id="imgInput" type="file" accept="image/*" />
+    <canvas id="canvas" style="display:none;"></canvas>
+    <button id="run" style="margin-top:10px;">开始评测</button>
+  </div>
+  <div class="card">
+    <h2>评测结果</h2>
+    <div id="res" class="result">请先上传图片。</div>
+  </div>
+</main>
+<nav class="bottom-nav"></nav>
+<script src="app.js"></script>
+<script>
+renderNav('health.html');
+let file;
+document.getElementById('imgInput').onchange = e => file = e.target.files?.[0];
+
+document.getElementById('run').onclick = () => {
+  if (!file) return alert('请先上传图片。');
+  const img = new Image();
+  img.onload = () => {
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const maxW = 800, ratio = Math.min(1, maxW / img.width);
+    canvas.width = Math.round(img.width * ratio);
+    canvas.height = Math.round(img.height * ratio);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    let r=0,g=0,b=0,n=0;
+    for (let i=0;i<data.length;i+=4){r+=data[i];g+=data[i+1];b+=data[i+2];n++;}
+    r/=n;g/=n;b/=n;
+    const ndvi = ((g-r)/(g+r+1e-5)+1)/2;
+    const pri = ((g-b)/(g+b+1e-5)+1)/2;
+    const msi = (r/(g+1e-5));
+    const msiScore = Math.max(0, Math.min(100, 100 - msi * 40));
+    const score = ndvi*100*0.4 + pri*100*0.35 + msiScore*0.25;
+    const level = score>=90?'优秀':score>=75?'良好':score>=60?'一般':'需关注';
+    const advice = score>=90?'生长良好，保持现状':score>=75?'生长正常，定期浇水':score>=60?'需关注，建议施肥':'建议专业养护';
+    document.getElementById('res').innerHTML = `健康评分：<strong>${score.toFixed(1)}</strong>（${level}）<br>
+      NDVI: ${ndvi.toFixed(3)} / PRI: ${pri.toFixed(3)} / MSI: ${msi.toFixed(3)}<br>${advice}`;
+    addPoints('upload');
+  };
+  img.src = URL.createObjectURL(file);
+};
+</script>
+</body>
+</html>
